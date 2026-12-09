@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Astral Virtual Parsing Laboratory V04 — Table Earley experiment</title>
+<style>
+:root{--navy:#192f4a;--blue:#304e70;--wine:#783843;--cream:#f5f0e2;--paper:#fffdf6;--line:#c9c0ac;--ink:#233043;--green:#346644;--purple:#6c4d94}*{box-sizing:border-box}body{margin:0;background:var(--cream);color:var(--ink);font:15px 'Segoe UI',Arial,sans-serif}header{background:var(--navy);color:#fff8e6;padding:18px 24px;border-bottom:4px solid var(--wine)}h1{font:26px Georgia,serif;margin:0}header p{margin:6px 0 0}.wrap{max-width:1180px;margin:auto;padding:18px;display:grid;gap:14px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden}.panel h2{margin:0;background:var(--navy);color:#fff9e9;font:18px Georgia,serif;padding:10px 13px}.body{padding:14px}.intro{line-height:1.55;max-width:90ch}.grid{display:grid;grid-template-columns:minmax(330px,1fr) minmax(380px,1.1fr);gap:14px}.grammar{font:17px Consolas,monospace;background:#eee9dd;padding:12px;border-radius:4px;line-height:1.6}.small{font-size:13px;color:#655e53;line-height:1.5}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th{background:#eae5d9}td,th{border:1px solid #ddd5c5;padding:8px;text-align:center}td:first-child,th:first-child{text-align:left}td.focus{background:#f6dfa1;outline:2px solid #b48c36}td.live{background:#dcebdc}button{font:inherit;border:1px solid #9b9b90;background:#fffdf6;border-radius:5px;padding:8px 13px;cursor:pointer}button:hover{background:#e6e9ef}button.primary{background:var(--wine);color:#fff;border-color:var(--wine)}button:disabled{opacity:.45;cursor:default}.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.tokens{display:flex;gap:8px;margin:10px 0}.token{font:bold 17px Consolas,monospace;background:#e6e9ee;padding:7px 13px;border:1px solid #b2bbc4;border-radius:4px}.token.done{background:#d8e8d9}.token.current{background:#f6dfa1}.sets{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:8px}.set{border:1px solid var(--line);border-radius:5px;padding:9px;min-height:75px;background:#f8f5ec}.set b{display:block;color:var(--wine);margin-bottom:6px}tr.selected-parse{background:#dcebdc;font-weight:600}.pair{display:inline-block;padding:3px 6px;margin:2px;background:#e5e9ef;border-radius:3px;font:14px Consolas,monospace}.pair.new{background:#d8ead9;outline:1px solid #8fae94}.status{padding:10px;border-radius:4px;background:#e9e3d5;margin-top:10px}.status.ok{background:#dcebdc;color:#22552d}.status.bad{background:#f4dada;color:#8a3038}.trace{max-height:255px;overflow:auto}.trace div{padding:6px;border-bottom:1px solid #e5dfd2;font:13px Consolas,monospace}.trace div.active{background:#e8def3}.footer{color:#6d665b;font-size:12px;padding:4px}@media(max-width:850px){.grid{grid-template-columns:1fr}.sets{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Astral Virtual Parsing Laboratory <small>V04 · Table Earley</small></h1><p>Experiment 01 — Following the precomputed table</p></header>
+<main class="wrap">
+<section class="panel"><h2>What this experiment shows</h2><div class="body intro">The paper compiles a grammar into a small table, then traverses that table with sets of state and return-position pairs. Choose a step to see the work for the published Γ3 example. The V03 classical Earley recogniser provides the reference result. For this step, V04 generates the table from Γ3 and compares it with the paper's published table.</div></section>
+<div class="grid">
+<section class="panel"><h2>Grammar and generated table</h2><div class="body"><div class="grammar">S → S S S<br>S → S S<br>S → b</div><p class="small">Input: <b>b b b</b> &nbsp;·&nbsp; States: 0–4 &nbsp;·&nbsp; ⊥ means no transition. Each table cell shows destination state and the completed nonterminals allowed by lookahead.</p><div class="tablewrap"><table id="table"></table></div><p id="tableCheck" class="small"></p><p class="small">Generated from the grammar above. Table reproduced from Scott and Johnstone, “Earley table traversing parsers”, Γ3 worked example.</p></div></section>
+<section class="panel"><h2>Table traversal</h2><div class="body"><div class="controls"><label for="tokenCount">Number of b tokens</label><select id="tokenCount"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select><button id="back">Previous step</button><button id="next" class="primary">Next step</button><button id="reset">Reset</button><span id="stepLabel"></span></div><div class="tokens" id="tokens"></div><div id="sets" class="sets"></div><div id="status" class="status"></div><h3>Comparison with classical Earley</h3><div id="comparison" class="status"></div><h3>Work-list actions</h3><div id="trace" class="trace"></div></div></section>
+</div>
+<section class="panel"><h2>Binary Subtree Representation (BSR)</h2>
+<div class="body">
+<p class="small">Complete the traversal to see how the input can be grouped. Each entry gives a grammar rule or dotted prefix and three token boundaries. The pivot splits the span into a prefix and its final symbol.</p>
+<p id="bsrSummary" role="status"></p>
+<div id="bsrResults" hidden>
+<div class="controls"><label for="bsrTree">Parse</label><select id="bsrTree"></select><output id="bsrGrouping" for="bsrTree"></output></div>
+<details open><summary id="bsrTupleLabel">BSR entries</summary>
+<div class="tablewrap"><table><thead><tr><th scope="col">Rule or prefix</th><th scope="col">Start</th><th scope="col">Pivot</th><th scope="col">End</th></tr></thead><tbody id="bsrTuples"></tbody></table></div>
+</details>
+</div>
+</div></section>
+<div class="footer">Astral Engineering · Offline educational experiment · V04 working prototype</div>
+</main>
+<script>
+'use strict';
+// Γ3 table from the paper. Each row maps a symbol to [destination, reductions].
+const cols=['b','ε','$','S'];
+let T=[
+ {b:[2,[]],S:[1,[]]},
+ {ε:[0,[]],S:[3,[]]},
+ {b:[null,['S']],$: [null,['S']]},
+ {b:[null,['S']],ε:[0,[]],$: [null,['S']],S:[4,[]]},
+ {b:[null,['S']],$: [null,['S']]}
+];
+const paperTable=JSON.stringify(T);
+const grammarRules=[['S',['S','S','S']],['S',['S','S']],['S',['b']]];
+function generateTable(){
+ const states=[],ids=new Map(),moves=[];
+ const key=items=>JSON.stringify(items.map(({r,d})=>[r,d]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]));
+ function intern(items){const k=key(items);if(!ids.has(k)){ids.set(k,states.length);states.push(items);moves.push({});}return ids.get(k);}
+ intern(grammarRules.map((_,r)=>({r,d:0})));
+ for(let p=0;p<states.length;p++){const symbols=[];for(const {r,d} of states[p]){const x=grammarRules[r][1][d];if(x&&!symbols.includes(x))symbols.push(x);}for(const x of symbols)moves[p][x]=intern(states[p].filter(({r,d})=>grammarRules[r][1][d]===x).map(({r,d})=>({r,d:d+1})));}
+ const follow=new Set(['$','b']);
+ return states.map((items,p)=>{const row={};for(const x of Object.keys(moves[p]))row[x]=[moves[p][x],[]];if(p>0&&items.some(({r,d})=>grammarRules[r][1][d]==='S'))row['\u03b5']=[0,[]];for(const {r,d} of items)if(d===grammarRules[r][1].length)for(const x of follow){const cell=row[x]??=[null,[]];if(!cell[1].includes('S'))cell[1].push('S');}return row;});
+}
+T=generateTable();
+const canonical=rows=>JSON.stringify(rows.map(row=>Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b)))));
+const generatedMatchesPaper=canonical(T)===canonical(JSON.parse(paperTable));
+let input=[], E=[], actions=[], cursor=0, classical;
+function classicalEarley(tokens){const rules=[['S',['S','S','S']],['S',['S','S']],['S',['b']],['@START',['S']]];const chart=Array.from({length:tokens.length+1},()=>new Map());const put=(j,r,d,o)=>chart[j].set(`${r}/${d}/${o}`,{r,d,o,j});put(0,3,0,0);for(let j=0;j<=tokens.length;j++){for(let q=0;q<chart[j].size;q++){const it=[...chart[j].values()][q],rhs=rules[it.r][1];if(it.d===rhs.length){const lhs=rules[it.r][0];for(const waiter of [...chart[it.o].values()])if(rules[waiter.r][1][waiter.d]===lhs)put(j,waiter.r,waiter.d+1,waiter.o);}else if(rhs[it.d]==='S'){for(let ri=0;ri<3;ri++)put(j,ri,0,j);}else if(j<tokens.length&&tokens[j]===rhs[it.d])put(j+1,it.r,it.d+1,it.o);}}return{accepted:chart[tokens.length].has('3/1/0'),items:chart.map(s=>s.size)};}
+function prepare(){input=Array(Number(document.querySelector('#tokenCount').value)).fill('b');E=Array.from({length:input.length+1},()=>new Map());const R=Array.from({length:input.length+1},()=>[]);actions=[];cursor=0;E[0].set('0,0',{p:0,k:0});R[0].push(E[0].get('0,0'));function add(p,x,i,j){const entry=T[p][x];if(!entry)return;const [h]=entry;if(h===null)return;const key=`${h},${i}`;if(!E[j].has(key)){const pair={p:h,k:i};E[j].set(key,pair);R[j].push(pair);actions.push({j,text:`ADD(${p}, ${x}, ${i}, ${j}) → (${h}, ${i})`});}}for(let j=0;j<=input.length;j++){while(R[j].length){const {p,k}=R[j].shift();actions.push({j,text:`Process (${p}, ${k}) in E${j}`});const look=input[j]??'$';if(k!==j)for(const X of T[p][look]?.[1]??[])for(const {p:h,k:i} of E[k].values())add(h,X,i,j);add(p,'ε',j,j);if(j<input.length)add(p,input[j],k,j+1);}}classical=classicalEarley(input);}
+document.querySelector('#tableCheck').textContent=generatedMatchesPaper?'Generated table matches the published table.':'Generated table differs from the published table.';
+const table=document.querySelector('#table');table.innerHTML='<thead><tr><th>State</th>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr></thead><tbody>'+T.map((row,p)=>`<tr><th>${p}</th>${cols.map(c=>{const e=row[c];return `<td>${e?`${e[0]===null?'⊥':e[0]}${e[1].length?`, {${e[1].join(', ')}}`:''}`:'–'}</td>`}).join('')}</tr>`).join('')+'</tbody>';
+function render(){document.querySelector('#back').disabled=cursor===0;document.querySelector('#next').disabled=cursor===actions.length;document.querySelector('#stepLabel').textContent=`Step ${cursor} of ${actions.length}`;document.querySelector('#tokens').innerHTML=input.map((x,i)=>`<span class="token ${cursor&&i<actions[cursor-1].j?'done':''}">${x}</span>`).join('')+'<span class="token">$</span>';document.querySelector('#sets').innerHTML=E.map((set,j)=>`<div class="set"><b>E${j}</b>${[...set.values()].map(({p,k})=>`<span class="pair">(${p}, ${k})</span>`).join('')||'∅'}</div>`).join('');document.querySelector('#trace').innerHTML=actions.slice(0,cursor).map((a,i)=>`<div class="${i===cursor-1?'active':''}">${a.text}</div>`).join('')||'<div>Press Next step to begin the traversal.</div>';const acceptingStates=[2,3,4];const accepted=[...E[input.length].values()].some(({p,k})=>k===0&&acceptingStates.includes(p));const acceptingPair=[...E[input.length].values()].find(({p,k})=>k===0&&acceptingStates.includes(p));document.querySelector('#status').className='status'+(cursor===actions.length&&accepted?' ok':'');document.querySelector('#status').textContent=cursor===actions.length?`Traversal complete. State ${acceptingPair.p} is an accepting state and (${acceptingPair.p}, 0) is in E${input.length}, so the input is recognised.`:'Each new pair is added once to its input-position set and work list.';document.querySelector('#comparison').className='status'+(accepted===classical.accepted?' ok':' bad');document.querySelector('#comparison').textContent=`Table traverser: ${cursor===actions.length?(accepted?'accept':'reject'):'pending'} · Classical Earley: ${classical.accepted?'accept':'reject'} · Classical chart items by position: ${classical.items.join(', ')}.`;}
+document.querySelector('#next').onclick=()=>{if(cursor<actions.length)cursor++;render()};document.querySelector('#back').onclick=()=>{if(cursor>0)cursor--;render()};document.querySelector('#reset').onclick=()=>{cursor=0;render()};document.querySelector('#tokenCount').onchange=()=>{prepare();render()};prepare();render();
+</script>
+<script src="bsr.js"></script>
+</body>
+</html>
+
+
+
+
+
+

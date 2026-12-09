@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Astral Virtual Parsing Laboratory V04 — A guide to the table Earley extension</title>
+<style>
+:root{--navy:#192f4a;--blue:#304e70;--wine:#783843;--cream:#f5f0e2;--paper:#fffdf6;--line:#c9c0ac;--ink:#233043;--green:#346644}*{box-sizing:border-box}body{margin:0;background:#ddd8cc;color:var(--ink);font:16px/1.55 Georgia,'Times New Roman',serif}.page{position:relative;width:210mm;min-height:297mm;margin:12mm auto;padding:22mm 22mm 20mm;background:var(--paper);box-shadow:0 2px 14px #0002;page-break-after:always}.mast{font:11px 'Segoe UI',Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:var(--wine);border-bottom:2px solid var(--wine);padding-bottom:5px;margin-bottom:24px}.cover{display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(160deg,var(--navy) 0 34%,var(--paper) 34%);color:var(--ink)}.cover .mast{color:#fff2d8;border-color:#b58b63;margin-bottom:0}.cover .title{margin-top:45mm}.cover h1{font-size:35pt;line-height:1.08;color:var(--navy);margin:0 0 10px}.cover h2{font-size:19pt;color:var(--wine);font-weight:normal;margin:0}.cover .subtitle{font:16px 'Segoe UI',Arial,sans-serif;max-width:125mm;margin-top:15mm}.cover .edition{font:13px 'Segoe UI',Arial,sans-serif;color:#fff2d8}.page h2{font-size:23pt;color:var(--navy);line-height:1.12;margin:0 0 14px}.page h3{font-size:15pt;color:var(--wine);margin:21px 0 6px}.page p{margin:8px 0 12px}.lead{font-size:19px;color:#3f4e5e}.callout{border-left:4px solid var(--wine);background:#eee9dd;padding:10px 14px;margin:14px 0}.formula{font:15px Consolas,monospace;background:#eae5d9;padding:11px 14px;line-height:1.8}.steps{padding-left:23px}.steps li{padding:4px 0}.table{width:100%;border-collapse:collapse;font:13px 'Segoe UI',Arial,sans-serif;margin:12px 0}.table th{background:var(--navy);color:#fff;padding:8px;text-align:left}.table td{border:1px solid var(--line);padding:7px}.table tr:nth-child(even) td{background:#f1ede3}.key{display:inline-block;background:#dcebdc;padding:2px 6px;border-radius:3px}.small{font:12px 'Segoe UI',Arial,sans-serif;color:#625f57}.footer{position:absolute;bottom:11mm;left:22mm;right:22mm;border-top:1px solid var(--line);padding-top:5px;font:10px 'Segoe UI',Arial,sans-serif;color:#625f57;display:flex;justify-content:space-between}.pageNo:after{counter-increment:page;content:counter(page)}@page{size:A4;margin:0} @media print{body{background:white}.page{margin:0;box-shadow:none;break-after:page}.page:last-child{break-after:auto}}
+</style>
+</head>
+<body>
+<section class="page cover">
+<div class="mast">Astral Engineering · Computer Science Series</div>
+<div class="title"><h1>Table Earley</h1><h2>Understanding the V04 extension</h2><p class="subtitle">A practical guide to the table-traversing recogniser, its comparison with classical Earley parsing, and the Binary Subtree Representation.</p></div>
+<div class="edition">Virtual Parsing Laboratory · V04<br>Experiment 01 · December 2026</div>
+</section>
+<section class="page">
+<div class="mast">Astral Virtual Parsing Laboratory · V04</div><h2>Why add this experiment?</h2>
+<p class="lead">V03 teaches classical Earley parsing by showing chart items as they are predicted, scanned and completed. V04 adds a second way to follow the same grammar and input.</p>
+<p>Elizabeth Scott and Adrian Johnstone’s table-traversing Earley method prepares a table from a grammar. The parser then moves through table states while reading the input. Its sets record both the current state and the input position to return to when a grammar symbol has been matched.</p>
+<div class="callout"><b>What V04 demonstrates</b><br>For the paper’s Γ3 grammar, the laboratory generates the five-state table, traverses it on strings of one to eight <code>b</code> tokens, and compares recognition with a classical Earley chart.</div>
+<h3>The example grammar</h3><div class="formula">S → S S S<br>S → S S<br>S → b</div>
+<p>This grammar is deliberately ambiguous. It can build an <code>S</code> from three smaller <code>S</code> symbols at once, or combine two at a time. Since each <code>b</code> is itself an <code>S</code>, the input <code>b b b</code> has three derivations.</p>
+<h3>What the comparison tells you</h3><p>Both recognisers should accept the same input. Classical Earley reports how many chart items occur at each input position. The table method reports state and return-position pairs. These counts describe different data structures, so comparing the raw counts does not by itself show which method is faster.</p>
+<div class="footer"><span>Astral Engineering · V04 guide</span><span>1</span></div>
+</section>
+<section class="page">
+<div class="mast">Reading the table traversal</div><h2>Following the input</h2>
+<p>Choose the number of <code>b</code> tokens, then use <b>Next step</b> to follow the work list. The grammar table is generated from Γ3 and checked against the five-state table printed in the paper.</p>
+<table class="table"><thead><tr><th>Display</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>State</td><td>A group of positions in the grammar rules.</td></tr>
+<tr><td>(p, k) in E<sub>j</sub></td><td>At input position <i>j</i>, the traversal has reached state <i>p</i>. Position <i>k</i> marks where the current nonterminal match began, so the parser can return to its caller.</td></tr>
+<tr><td>ε</td><td>A table transition that changes state without consuming an input token.</td></tr>
+<tr><td>⊥</td><td>No state transition is available for that table entry.</td></tr>
+<tr><td>{S}</td><td>With the next input symbol as lookahead, the state can complete an <code>S</code> match and return to an earlier state.</td></tr>
+</tbody></table>
+<h3>Reading a step</h3><ol class="steps"><li>The work list takes a pair such as <code>(0, 0)</code> from the current set.</li><li>The table may add another state at the same input position through an epsilon transition.</li><li>If a token matches, the traversal adds a pair to the next input-position set.</li><li>When a state marks a completed <code>S</code>, the saved return position identifies which earlier states can continue.</li><li>At the end of the input, a completed start-symbol state with return position zero means the whole string is recognised.</li></ol>
+<p class="small">The five-state table and traversal rules follow the Γ3 worked example in sections 4.3, 5.1 and 5.2 of the paper.</p>
+<div class="footer"><span>Astral Engineering · V04 guide</span><span>2</span></div>
+</section>
+<section class="page">
+<div class="mast">From recognition to derivations</div><h2>What the BSR shows</h2>
+<p><b>BSR</b> means <b>Binary Subtree Representation</b>. It records rule or prefix fragments together with the input span they cover and a pivot that splits the span. Shared fragments can be used by more than one parse.</p>
+<p>After the traversal finishes, the BSR panel offers the three parses of <code>b b b</code>. Changing the selector highlights the entries used by that parse. Green rows show the selected derivation. Entries that remain highlighted across choices represent shared substructures.</p>
+<div class="formula">Start = first token boundary<br>Pivot = boundary between the two parts<br>End = boundary after the final token</div>
+<h3>The three groupings</h3><table class="table"><thead><tr><th>Parse</th><th>Rule structure</th><th>Interpretation</th></tr></thead><tbody>
+<tr><td>1</td><td>S → S S S</td><td>One rule combines all three <code>b</code> tokens.</td></tr>
+<tr><td>2</td><td>S → S S, then S → S S</td><td>The first two tokens combine first, then the third joins them.</td></tr>
+<tr><td>3</td><td>S → S S, then S → S S</td><td>The last two tokens combine first, then the first joins them.</td></tr>
+</tbody></table>
+<p>The complete example uses nine distinct BSR entries to represent the three parses. Each individual parse uses five entries. The entries for the individual <code>b</code> tokens are shared.</p>
+<div class="callout"><b>What to notice</b><br>The selector changes which derivation is being inspected. Shared BSR entries avoid repeating the same small subtree in every complete tree.</div>
+<div class="footer"><span>Astral Engineering · V04 guide</span><span>3</span></div>
+</section>
+<section class="page">
+<div class="mast">Scope and next steps</div><h2>What V04 currently establishes</h2>
+<p>The generated Γ3 table matches the published five-state table. For <code>b</code> inputs from length one to eight, the table traversal and the classical Earley chart agree on recognition. On <code>b b b</code>, the extension displays three derivations and nine BSR entries.</p>
+<h3>How to interpret the result</h3><p>This is an educational demonstration of the worked example, not a reproduction of the paper’s Java and ANSI C benchmarks. The current BSR display reconstructs entries from the completed chart so the structures can be explored. It does not yet generate BSR entries directly as part of Scott and Johnstone’s table traversal.</p>
+<h3>Work that would extend the experiment</h3><ol class="steps"><li>Generalise table construction from Γ3 to user-entered grammars.</li><li>Implement BSR generation inside the table traversal and compare its output with the current reconstruction.</li><li>Add paper examples for nullable rules and lookahead, with checks against the classical recogniser.</li><li>Only after correctness checks, reproduce the paper’s experimental setup and performance measurements.</li></ol>
+<h3>Source</h3><p>Elizabeth Scott and Adrian Johnstone, “Earley table traversing parsers,” <i>Science of Computer Programming</i> 247 (2026), article 103335. This guide describes the Astral V04 prototype and distinguishes it from the paper’s broader experiments.</p>
+<div class="footer"><span>Astral Engineering · V04 guide</span><span>4</span></div>
+</section>
+</body></html>
